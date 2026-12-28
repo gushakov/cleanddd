@@ -57,7 +57,7 @@ public class PersistenceGateway implements PersistenceOperationsOutputPort {
     @Override
     public boolean courseExistsWithTitle(String title) {
         try {
-            return courseRepo.existsCourseEntityByTitleLike(title);
+            return courseRepo.existsByTitle(title);
         } catch (Exception e) {
             throw new PersistenceError("Could not query for course with title matching: \"%s\""
                     .formatted(title), e);
@@ -88,7 +88,7 @@ public class PersistenceGateway implements PersistenceOperationsOutputPort {
     @Override
     public boolean studentExistsWithFullName(String fullName) {
         try {
-            return studentRepo.existsByFullNameLike(fullName);
+            return studentRepo.existsByFullName(fullName);
         } catch (Exception e) {
             throw new PersistenceError("Could not query for student with full name: %s".formatted(fullName));
         }

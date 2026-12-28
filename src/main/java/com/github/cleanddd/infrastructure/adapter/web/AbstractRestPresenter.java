@@ -4,6 +4,9 @@ import com.github.cleanddd.core.port.ErrorHandlingPresenterOutputPort;
 import com.github.cleanddd.core.port.db.EntityDoesNotExistError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
@@ -64,13 +67,17 @@ public abstract class AbstractRestPresenter implements ErrorHandlingPresenterOut
             final DelegatingServerHttpResponse httpOutputMessage =
                     new DelegatingServerHttpResponse(new ServletServerHttpResponse(httpServletResponse));
 
-            if (e instanceof EntityDoesNotExistError) {
+            String message = String.valueOf(e.getMessage());
+            if (isConflict(e)) {
+                httpOutputMessage.setStatusCode(HttpStatus.CONFLICT);
+                message = "Conflict with a concurrent modification, please try again";
+            } else if (e instanceof EntityDoesNotExistError) {
                 httpOutputMessage.setStatusCode(HttpStatus.BAD_REQUEST);
             } else {
                 httpOutputMessage.setStatusCode(HttpStatus.INTERNAL_SERVER_ERROR);
             }
 
-            jacksonConverter.write(Map.of("error", String.valueOf(e.getMessage())),
+            jacksonConverter.write(Map.of("error", message),
                     MediaType.APPLICATION_JSON, httpOutputMessage);
         } catch (IOException ex) {
             // not propagating a technical error back to use case
@@ -78,6 +85,16 @@ public abstract class AbstractRestPresenter implements ErrorHandlingPresenterOut
             log.error(ex.getMessage(), ex);
         }
 
+    }
+
+    /*
+        These errors are raised when the transaction is committed, if another transaction has
+        modified the same aggregate or has just created one with the same title or name.
+     */
+    private boolean isConflict(Exception e) {
+        return e instanceof OptimisticLockingFailureException
+                || (e instanceof DataIntegrityViolationException
+                && e.getCause() instanceof ConstraintViolationException);
     }
 
 }

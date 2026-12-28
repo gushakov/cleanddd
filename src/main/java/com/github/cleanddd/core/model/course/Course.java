@@ -20,14 +20,22 @@ public class Course {
 
     private final AtomicInteger numberOfStudents;
 
+    /**
+     * Version of the course when it was obtained, {@code null} for a new course. Allows
+     * to detect concurrent modifications of the number of students.
+     */
+    @Getter
+    private final Integer version;
+
     @Builder
-    public Course(Integer id, String title, Integer numberOfStudents) {
+    public Course(Integer id, String title, Integer numberOfStudents, Integer version) {
         this.id = id;
         this.title = Optional.ofNullable(title)
                 .filter(t -> !t.isBlank())
                 .orElseThrow(() -> new InvalidDomainEntityError("Title is null or empty"));
         this.numberOfStudents = Optional.ofNullable(numberOfStudents)
                 .map(AtomicInteger::new).orElse(new AtomicInteger(0));
+        this.version = version;
     }
 
     public Integer getNumberOfStudents() {
@@ -43,7 +51,8 @@ public class Course {
         return Course.builder()
                 .id(id)
                 .title(title)
-                .numberOfStudents(numberOfStudents.get());
+                .numberOfStudents(numberOfStudents.get())
+                .version(version);
     }
 
 }

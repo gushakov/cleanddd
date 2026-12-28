@@ -9,10 +9,16 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+import static java.util.stream.Collectors.toList;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class EnrollmentSteps {
@@ -28,6 +34,7 @@ public class EnrollmentSteps {
     private final Map<String, Integer> courses = new HashMap<>();
     private final Map<String, Integer> students = new HashMap<>();
     private ResponseEntity<JsonNode> response;
+    private List<Integer> concurrentStatuses;
 
     @Etantdonné("un cours {string}")
     public void givenCourse(String title) {
@@ -54,6 +61,40 @@ public class EnrollmentSteps {
     @Quand("j'inscris {string} à un cours inexistant")
     public void enrollInUnknownCourse(String fullName) {
         post("/enroll", Map.of("studentId", students.get(fullName), "courseId", UNKNOWN_ID));
+    }
+
+    @Quand("{int} étudiants s'inscrivent en même temps au cours {string}")
+    public void enrollConcurrently(int count, String title) {
+        final List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            givenStudent("Student " + i);
+            ids.add(students.get("Student " + i));
+        }
+
+        final ExecutorService executor = Executors.newFixedThreadPool(count);
+        try {
+            final List<CompletableFuture<Integer>> calls = ids.stream()
+                    .map(id -> CompletableFuture.supplyAsync(() -> restTemplate.postForEntity("/enroll",
+                            Map.of("studentId", id, "courseId", courses.get(title)),
+                            JsonNode.class).getStatusCodeValue(), executor))
+                    .toList();
+            concurrentStatuses = calls.stream().map(CompletableFuture::join).collect(toList());
+        } finally {
+            executor.shutdown();
+        }
+    }
+
+    @Alors("chaque inscription est soit acceptée, soit refusée pour conflit")
+    public void acceptedOrConflict() {
+        assertThat(concurrentStatuses).contains(200).isSubsetOf(200, 409);
+    }
+
+    @Alors("le cours {string} compte autant d'étudiants que d'inscriptions acceptées")
+    public void numberOfStudentsMatchesAccepted(String title) {
+        final int accepted = Collections.frequency(concurrentStatuses, 200);
+        numberOfStudents(title, accepted);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from enrollment", Integer.class))
+                .isEqualTo(accepted);
     }
 
     @Alors("la réponse a le statut {int}")

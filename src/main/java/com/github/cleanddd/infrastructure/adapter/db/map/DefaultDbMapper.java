@@ -8,6 +8,9 @@ import com.github.cleanddd.infrastructure.adapter.db.enrollment.EnrollmentRow;
 import com.github.cleanddd.infrastructure.adapter.db.student.StudentEntity;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+import java.util.Set;
+
 @Service
 public class DefaultDbMapper implements DbMapper {
     @Override
@@ -16,6 +19,7 @@ public class DefaultDbMapper implements DbMapper {
                 .id(entity.getId())
                 .title(entity.getTitle())
                 .numberOfStudents(entity.getNumberOfStudents())
+                .version(entity.getVersion())
                 .build();
     }
 
@@ -25,6 +29,7 @@ public class DefaultDbMapper implements DbMapper {
                 .id(model.getId())
                 .title(model.getTitle())
                 .numberOfStudents(model.getNumberOfStudents())
+                .version(model.getVersion())
                 .build();
     }
 
@@ -33,7 +38,8 @@ public class DefaultDbMapper implements DbMapper {
         return Student.builder()
                 .id(entity.getId())
                 .fullName(entity.getFullName())
-                .coursesIds(entity.getCoursesIds())
+                // copy the IDs: the model must not hold a lazy collection managed by Hibernate
+                .coursesIds(Optional.ofNullable(entity.getCoursesIds()).map(Set::copyOf).orElse(null))
                 .build();
     }
 

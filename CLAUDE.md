@@ -59,15 +59,15 @@ Les succès sont présentés après le commit, pour qu'une erreur de présentati
 ### Modèle et persistance
 
 - Les agrégats `Course` et `Student` sont immuables : une opération métier retourne une nouvelle instance. Leur constructeur valide les invariants et lève `InvalidDomainEntityError`.
+- `Course` porte une `version` (verrouillage optimiste) : la conserver dans toute copie de l'agrégat et dans `DbMapper`, sinon Hibernate prend le cours pour un nouveau.
+- Le titre d'un cours et le nom d'un étudiant sont uniques en base. Déclarer ces contraintes dans `@Table(uniqueConstraints = ...)` : `@Column(unique = true)` est ignoré par `ddl-auto=update` sur une table existante. Si la table contient déjà des doublons, l'application démarre sans la contrainte.
 - `Student` référence les cours par identifiant uniquement. La table `enrollment` est l'`@ElementCollection` de `StudentEntity`, sans entité JPA propre.
 - `PersistenceGateway` implémente le port de persistance ; `DbMapper` convertit entre entités JPA et modèle, qui ne doivent pas se mélanger.
 - La lecture des inscriptions passe par du SQL direct (`EnrollmentRow.SQL`), pas par JPA.
-- Les erreurs métier et techniques héritent de `GenericEnrollmentError`. `AbstractRestPresenter` répond 400 pour `EntityDoesNotExistError`, 500 pour le reste.
+- Les erreurs métier et techniques héritent de `GenericEnrollmentError`. `AbstractRestPresenter` répond 400 pour `EntityDoesNotExistError`, 409 pour un conflit entre transactions concurrentes, 500 pour le reste.
 
 ## Pièges connus
 
 - Spring journalise sans les propager les exceptions levées dans `doAfterCommit` : le `catch` du cas d'utilisation ne les voit pas.
 - `EnrollStudentUseCaseTest` ne simule pas `doInTransaction(boolean, ...)` : ajouter ce mock avant de tester un cas en lecture seule, sinon le runnable n'est jamais exécuté.
 - `lombok.config` recopie `@Qualifier` sur les constructeurs générés ; l'injection du `TransactionTemplate` en lecture seule en dépend.
-- `Student.getCoursesIds()` est chargé à la demande par Hibernate : le lire hors transaction après `obtainStudentById` lève `LazyInitializationException`.
-- `docker-compose.yml` utilise `postgres:latest` avec un volume sur `/var/lib/postgresql/data`, chemin refusé par les images PostgreSQL 18 et suivantes : le conteneur s'arrête au démarrage.

@@ -28,3 +28,8 @@ Fonctionnalité: Inscription des étudiants aux cours
     Quand je crée le cours "Algèbre"
     Alors la réponse a le statut 200
     Et la réponse indique que le cours existe déjà
+
+  Scénario: Des inscriptions simultanées ne faussent pas le nombre d'étudiants
+    Quand 8 étudiants s'inscrivent en même temps au cours "Algèbre"
+    Alors chaque inscription est soit acceptée, soit refusée pour conflit
+    Et le cours "Algèbre" compte autant d'étudiants que d'inscriptions acceptées
