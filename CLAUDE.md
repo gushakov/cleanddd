@@ -11,7 +11,7 @@ Java 17, Spring Boot 2.7 (donc `javax.*`, pas `jakarta.*`), Maven (sans wrapper)
 ## Commandes
 
 ```bash
-docker compose up -d                         # PostgreSQL, requis pour lancer l'application
+docker-compose up -d                         # PostgreSQL, requis pour lancer l'application
 mvn spring-boot:run                          # Swagger UI : http://localhost:8080/swagger-ui/index.html
 mvn test                                     # tests unitaires et ArchUnit, sans Docker
 mvn verify                                   # + tests d'intégration *IT (Cucumber et Testcontainers), Docker requis
@@ -22,7 +22,7 @@ mvn test -Dtest='ModelTest#testStudentIsImmutable'   # une seule méthode
 
 Les scénarios Cucumber sont en français dans `src/test/resources/features`, leurs étapes dans `integration/cucumber`. Rapport : `target/cucumber-report.html`. Tous les tests d'intégration partagent le conteneur PostgreSQL d'`AbstractPostgresIntegrationTest` et vident les tables avant chaque test.
 
-Le schéma est géré par Hibernate (`ddl-auto=update`), il n'y a pas de scripts de migration.
+Le schéma est géré par Liquibase en SQL (`src/main/resources/db/changelog/db.changelog.sql`), appliqué au démarrage ; Hibernate ne fait que le vérifier (`ddl-auto=validate`). Pour le faire évoluer, ajouter un changeset à la fin de ce fichier et adapter l'entité JPA. Ne jamais modifier un changeset déjà appliqué : sa somme de contrôle bloquerait le démarrage.
 
 ## Architecture
 
@@ -60,11 +60,11 @@ Les succès sont présentés après le commit, pour qu'une erreur de présentati
 
 - Les agrégats `Course` et `Student` sont immuables : une opération métier retourne une nouvelle instance. Leur constructeur valide les invariants et lève `InvalidDomainEntityError`.
 - `Course` porte une `version` (verrouillage optimiste) : la conserver dans toute copie de l'agrégat et dans `DbMapper`, sinon Hibernate prend le cours pour un nouveau.
-- Le titre d'un cours et le nom d'un étudiant sont uniques en base. Déclarer ces contraintes dans `@Table(uniqueConstraints = ...)` : `@Column(unique = true)` est ignoré par `ddl-auto=update` sur une table existante. Si la table contient déjà des doublons, l'application démarre sans la contrainte.
+- Le titre d'un cours et le nom d'un étudiant sont uniques en base (contraintes Liquibase).
 - `Student` référence les cours par identifiant uniquement. La table `enrollment` est l'`@ElementCollection` de `StudentEntity`, sans entité JPA propre.
 - `PersistenceGateway` implémente le port de persistance ; `DbMapper` convertit entre entités JPA et modèle, qui ne doivent pas se mélanger.
 - La lecture des inscriptions passe par du SQL direct (`EnrollmentRow.SQL`), pas par JPA.
-- Les erreurs métier et techniques héritent de `GenericEnrollmentError`. `AbstractRestPresenter` répond 400 pour `EntityDoesNotExistError`, 409 pour un conflit entre transactions concurrentes, 500 pour le reste.
+- Les erreurs métier et techniques héritent de `GenericEnrollmentError`. `AbstractRestPresenter` répond 400 pour `InvalidDomainEntityError`, 404 pour `EntityDoesNotExistError`, 409 pour un conflit entre transactions concurrentes, 500 pour le reste.
 
 ## Pièges connus
 

@@ -8,8 +8,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
-@Table(name = "student",
-        uniqueConstraints = @UniqueConstraint(name = "uk_student_full_name", columnNames = "fullName"))
+@Table(name = "student")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

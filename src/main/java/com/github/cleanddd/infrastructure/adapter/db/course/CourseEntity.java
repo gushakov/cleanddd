@@ -7,8 +7,7 @@ import javax.persistence.*;
 @Getter
 @Setter
 @Entity
-@Table(name = "course",
-        uniqueConstraints = @UniqueConstraint(name = "uk_course_title", columnNames = "title"))
+@Table(name = "course")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,9 +23,9 @@ public class CourseEntity {
     @Column
     private Integer numberOfStudents;
 
-    // optimistic locking, default value is for the rows created before this column was added
+    // optimistic locking
     @Version
-    @Column(columnDefinition = "integer default 0 not null")
+    @Column
     private Integer version;
 
 }
