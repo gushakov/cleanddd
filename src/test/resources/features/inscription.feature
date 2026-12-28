@@ -43,3 +43,25 @@ Fonctionnalité: Inscription des étudiants aux cours
     Quand je crée l'étudiant " "
     Alors la réponse a le statut 400
     Et la réponse contient une erreur
+
+  Plan du scénario: Un titre ou un nom ne dépasse pas 255 caractères
+    Quand je crée <objet> compte <longueur> caractères
+    Alors la réponse a le statut <statut>
+
+    Exemples:
+      | objet                     | longueur | statut |
+      | un cours dont le titre    | 255      | 200    |
+      | un cours dont le titre    | 256      | 400    |
+      | un étudiant dont le nom   | 255      | 200    |
+      | un étudiant dont le nom   | 256      | 400    |
+
+  Plan du scénario: Un identifiant absent est refusé
+    Quand j'envoie à "<chemin>" la requête '<requête>'
+    Alors la réponse a le statut 400
+    Et la réponse contient une erreur
+
+    Exemples:
+      | chemin       | requête          |
+      | /enroll      | {"courseId": 1}  |
+      | /enroll      | {"studentId": 1} |
+      | /enrollments | {}               |

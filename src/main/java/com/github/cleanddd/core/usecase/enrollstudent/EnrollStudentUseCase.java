@@ -6,6 +6,7 @@ import com.github.cleanddd.core.model.enrollment.Enrollment;
 import com.github.cleanddd.core.model.student.Student;
 import com.github.cleanddd.core.port.db.PersistenceOperationsOutputPort;
 import com.github.cleanddd.core.port.transaction.TransactionOperationsOutputPort;
+import com.github.cleanddd.core.usecase.InvalidInputError;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -88,6 +89,9 @@ public class EnrollStudentUseCase implements EnrollStudentInputPort {
     public void enroll(Integer courseId, Integer studentId) {
 
         try {
+            requireId(courseId, "Course ID");
+            requireId(studentId, "Student ID");
+
             /*
                 Point of interest
                 -----------------
@@ -165,12 +169,20 @@ public class EnrollStudentUseCase implements EnrollStudentInputPort {
     @Override
     public void findEnrollmentsForStudent(Integer studentId) {
         try {
+            requireId(studentId, "Student ID");
+
             txOps.doInTransaction(true, () -> {
                 Set<Enrollment> enrollments = persistenceOps.findEnrollments(studentId);
                 txOps.doAfterCommit(() -> presenter.presentResultOfQueryForStudentEnrollments(enrollments));
             });
         } catch (Exception e) {
             presenter.presentError(e);
+        }
+    }
+
+    private void requireId(Integer id, String name) {
+        if (id == null) {
+            throw new InvalidInputError("%s is required".formatted(name));
         }
     }
 }

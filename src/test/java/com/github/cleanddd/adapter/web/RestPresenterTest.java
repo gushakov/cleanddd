@@ -2,6 +2,7 @@ package com.github.cleanddd.adapter.web;
 
 import com.github.cleanddd.core.model.InvalidDomainEntityError;
 import com.github.cleanddd.core.port.db.EntityDoesNotExistError;
+import com.github.cleanddd.core.usecase.InvalidInputError;
 import com.github.cleanddd.infrastructure.adapter.web.enrollstudent.EnrollStudentPresenter;
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.DataException;
@@ -28,6 +29,7 @@ public class RestPresenterTest {
     void testPresentError_OtherErrors() {
         assertThat(statusFor(new EntityDoesNotExistError("unknown"))).isEqualTo(404);
         assertThat(statusFor(new InvalidDomainEntityError("empty"))).isEqualTo(400);
+        assertThat(statusFor(new InvalidInputError("missing"))).isEqualTo(400);
         assertThat(statusFor(new DataIntegrityViolationException("too long",
                 new DataException("too long", new SQLException())))).isEqualTo(500);
         assertThat(statusFor(new IllegalStateException("other"))).isEqualTo(500);

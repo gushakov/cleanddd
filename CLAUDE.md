@@ -64,7 +64,7 @@ Les succès sont présentés après le commit, pour qu'une erreur de présentati
 - `Student` référence les cours par identifiant uniquement. La table `enrollment` est l'`@ElementCollection` de `StudentEntity`, sans entité JPA propre.
 - `PersistenceGateway` implémente le port de persistance ; `DbMapper` convertit entre entités JPA et modèle, qui ne doivent pas se mélanger.
 - La lecture des inscriptions passe par du SQL direct (`EnrollmentRow.SQL`), pas par JPA.
-- Les erreurs métier et techniques héritent de `GenericEnrollmentError`. `AbstractRestPresenter` répond 400 pour `InvalidDomainEntityError`, 404 pour `EntityDoesNotExistError`, 409 pour un conflit entre transactions concurrentes, 500 pour le reste.
+- Les erreurs métier et techniques héritent de `GenericEnrollmentError`. `AbstractRestPresenter` répond 400 pour `InvalidDomainEntityError` et `InvalidInputError` (entrée obligatoire absente), 404 pour `EntityDoesNotExistError`, 409 pour un conflit entre transactions concurrentes, 500 pour le reste.
 
 ## Pièges connus
 

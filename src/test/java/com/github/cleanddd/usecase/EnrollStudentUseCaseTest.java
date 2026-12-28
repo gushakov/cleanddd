@@ -7,6 +7,7 @@ import com.github.cleanddd.core.port.db.PersistenceOperationsOutputPort;
 import com.github.cleanddd.core.port.transaction.TransactionOperationsOutputPort;
 import com.github.cleanddd.core.port.transaction.TransactionRunnableWithResult;
 import com.github.cleanddd.core.port.transaction.TransactionRunnableWithoutResult;
+import com.github.cleanddd.core.usecase.InvalidInputError;
 import com.github.cleanddd.core.usecase.enrollstudent.EnrollStudentPresenterOutputPort;
 import com.github.cleanddd.core.usecase.enrollstudent.EnrollStudentUseCase;
 import org.assertj.core.api.Assertions;
@@ -101,6 +102,20 @@ public class EnrollStudentUseCaseTest {
         Assertions.assertThat(enrollResult.isCourseAdded()).isTrue();
         Assertions.assertThat(enrollResult.getStudent().getCoursesIds())
                 .containsOnly(1, 2, 3, 4);
+    }
+
+    @Test
+    void testRequiredIds_ErrorIfMissing() {
+
+        final EnrollStudentUseCase useCase = new EnrollStudentUseCase(presenter, txOps, persistenceOps);
+
+        useCase.enroll(null, 1);
+        useCase.enroll(4, null);
+        useCase.findEnrollmentsForStudent(null);
+
+        verify(presenter, times(3)).presentError(any(InvalidInputError.class));
+        verifyNoMoreInteractions(presenter);
+        verifyNoInteractions(txOps, persistenceOps);
     }
 
     private void assertNoError() {

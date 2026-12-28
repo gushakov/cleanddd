@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Course {
 
+    public static final int MAX_TITLE_LENGTH = 255;
+
     @Getter
     @EqualsAndHashCode.Include
     private final Integer id;
@@ -33,6 +35,10 @@ public class Course {
         this.title = Optional.ofNullable(title)
                 .filter(t -> !t.isBlank())
                 .orElseThrow(() -> new InvalidDomainEntityError("Title is null or empty"));
+        if (this.title.codePointCount(0, this.title.length()) > MAX_TITLE_LENGTH) {
+            throw new InvalidDomainEntityError("Title is longer than %d characters"
+                    .formatted(MAX_TITLE_LENGTH));
+        }
         this.numberOfStudents = Optional.ofNullable(numberOfStudents)
                 .map(AtomicInteger::new).orElse(new AtomicInteger(0));
         this.version = version;

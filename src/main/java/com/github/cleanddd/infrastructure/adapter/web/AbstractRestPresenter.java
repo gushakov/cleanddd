@@ -3,6 +3,7 @@ package com.github.cleanddd.infrastructure.adapter.web;
 import com.github.cleanddd.core.model.InvalidDomainEntityError;
 import com.github.cleanddd.core.port.ErrorHandlingPresenterOutputPort;
 import com.github.cleanddd.core.port.db.EntityDoesNotExistError;
+import com.github.cleanddd.core.usecase.InvalidInputError;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
@@ -74,7 +75,7 @@ public abstract class AbstractRestPresenter implements ErrorHandlingPresenterOut
                 message = "Conflict with a concurrent modification, please try again";
             } else if (e instanceof EntityDoesNotExistError) {
                 httpOutputMessage.setStatusCode(HttpStatus.NOT_FOUND);
-            } else if (e instanceof InvalidDomainEntityError) {
+            } else if (e instanceof InvalidDomainEntityError || e instanceof InvalidInputError) {
                 httpOutputMessage.setStatusCode(HttpStatus.BAD_REQUEST);
             } else {
                 httpOutputMessage.setStatusCode(HttpStatus.INTERNAL_SERVER_ERROR);

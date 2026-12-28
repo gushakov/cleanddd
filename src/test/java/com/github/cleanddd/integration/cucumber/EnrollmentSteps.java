@@ -6,6 +6,9 @@ import io.cucumber.java.fr.Etantdonné;
 import io.cucumber.java.fr.Quand;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -66,6 +69,23 @@ public class EnrollmentSteps {
     @Quand("j'inscris {string} à un cours inexistant")
     public void enrollInUnknownCourse(String fullName) {
         post("/enroll", Map.of("studentId", students.get(fullName), "courseId", UNKNOWN_ID));
+    }
+
+    @Quand("je crée un cours dont le titre compte {int} caractères")
+    public void createCourseWithTitleOfLength(int length) {
+        createCourse("a".repeat(length));
+    }
+
+    @Quand("je crée un étudiant dont le nom compte {int} caractères")
+    public void createStudentWithNameOfLength(int length) {
+        createStudent("a".repeat(length));
+    }
+
+    @Quand("j'envoie à {string} la requête {string}")
+    public void postJson(String path, String json) {
+        final HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        post(path, new HttpEntity<>(json, headers));
     }
 
     @Quand("{int} étudiants s'inscrivent en même temps au cours {string}")

@@ -14,6 +14,8 @@ import java.util.Set;
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Student {
 
+    public static final int MAX_FULL_NAME_LENGTH = 255;
+
     @Getter
     @EqualsAndHashCode.Include
     private final Integer id;
@@ -31,6 +33,10 @@ public class Student {
         this.fullName = Optional.ofNullable(fullName)
                 .filter(f -> !f.isBlank())
                 .orElseThrow(() -> new InvalidDomainEntityError("Full name is null or empty"));
+        if (this.fullName.codePointCount(0, this.fullName.length()) > MAX_FULL_NAME_LENGTH) {
+            throw new InvalidDomainEntityError("Full name is longer than %d characters"
+                    .formatted(MAX_FULL_NAME_LENGTH));
+        }
         this.coursesIds = Optional.ofNullable(coursesIds)
                 .map(Collections::unmodifiableSet).orElse(Set.of());
     }
