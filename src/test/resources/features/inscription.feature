@@ -1,0 +1,30 @@
+# language: fr
+Fonctionnalité: Inscription des étudiants aux cours
+
+  Contexte:
+    Etant donné un cours "Algèbre"
+    Et un étudiant "Brad Pitt"
+
+  Scénario: Inscrire un étudiant à un cours
+    Quand j'inscris "Brad Pitt" au cours "Algèbre"
+    Alors la réponse a le statut 200
+    Et "Brad Pitt" est inscrit aux cours suivants :
+      | Algèbre |
+    Et le cours "Algèbre" compte 1 étudiant
+
+  Scénario: Une double inscription n'est comptée qu'une fois
+    Quand j'inscris "Brad Pitt" au cours "Algèbre"
+    Et j'inscris "Brad Pitt" au cours "Algèbre"
+    Alors la réponse a le statut 200
+    Et le cours "Algèbre" compte 1 étudiant
+
+  Scénario: Une inscription à un cours inexistant est entièrement annulée
+    Quand j'inscris "Brad Pitt" à un cours inexistant
+    Alors la réponse a le statut 400
+    Et la réponse contient une erreur
+    Et aucune inscription n'est enregistrée
+
+  Scénario: Un cours ne peut pas être créé deux fois
+    Quand je crée le cours "Algèbre"
+    Alors la réponse a le statut 200
+    Et la réponse indique que le cours existe déjà
