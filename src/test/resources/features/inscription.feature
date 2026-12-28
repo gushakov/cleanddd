@@ -20,7 +20,7 @@ Fonctionnalité: Inscription des étudiants aux cours
 
   Scénario: Une inscription à un cours inexistant est entièrement annulée
     Quand j'inscris "Brad Pitt" à un cours inexistant
-    Alors la réponse a le statut 400
+    Alors la réponse a le statut 404
     Et la réponse contient une erreur
     Et aucune inscription n'est enregistrée
 
@@ -33,3 +33,13 @@ Fonctionnalité: Inscription des étudiants aux cours
     Quand 8 étudiants s'inscrivent en même temps au cours "Algèbre"
     Alors chaque inscription est soit acceptée, soit refusée pour conflit
     Et le cours "Algèbre" compte autant d'étudiants que d'inscriptions acceptées
+
+  Scénario: Un cours sans titre est refusé
+    Quand je crée le cours " "
+    Alors la réponse a le statut 400
+    Et la réponse contient une erreur
+
+  Scénario: Un étudiant sans nom est refusé
+    Quand je crée l'étudiant " "
+    Alors la réponse a le statut 400
+    Et la réponse contient une erreur

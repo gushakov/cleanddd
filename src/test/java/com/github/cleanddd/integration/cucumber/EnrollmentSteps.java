@@ -44,13 +44,18 @@ public class EnrollmentSteps {
 
     @Etantdonné("un étudiant {string}")
     public void givenStudent(String fullName) {
-        post("/create-student", Map.of("fullName", fullName));
+        createStudent(fullName);
         students.put(fullName, response.getBody().get("studentId").asInt());
     }
 
     @Quand("je crée le cours {string}")
     public void createCourse(String title) {
         post("/create-course", Map.of("title", title));
+    }
+
+    @Quand("je crée l'étudiant {string}")
+    public void createStudent(String fullName) {
+        post("/create-student", Map.of("fullName", fullName));
     }
 
     @Quand("j'inscris {string} au cours {string}")
