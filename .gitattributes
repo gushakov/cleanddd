@@ -3,3 +3,5 @@
 *.jpg   binary
 *.gif   binary
 *.jar   binary
+# Windows command files need CRLF
+*.cmd   text eol=crlf

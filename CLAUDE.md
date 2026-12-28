@@ -6,21 +6,23 @@ Ce fichier guide Claude Code (claude.ai/code) lorsqu'il travaille dans ce dépô
 
 Application d'exemple combinant Clean Architecture (hexagonale) et DDD, sur le thème de l'inscription d'étudiants à des cours. Elle illustre [cet article](https://medium.com/@gushakov/2236f5430a05) (traduit dans `docs/clean-domain-driven-design.md`) : la clarté pédagogique prime. Les commentaires « Point of interest » font partie de la démonstration, il faut les conserver.
 
-Java 17, Spring Boot 2.7 (donc `javax.*`, pas `jakarta.*`), Maven (sans wrapper), Lombok, PostgreSQL.
+Java 17, Spring Boot 2.7 (donc `javax.*`, pas `jakarta.*`), Maven (via le wrapper `./mvnw`), Lombok, PostgreSQL.
 
 ## Commandes
 
 ```bash
 docker-compose up -d                         # PostgreSQL, requis pour lancer l'application
-mvn spring-boot:run                          # Swagger UI : http://localhost:8080/swagger-ui/index.html
-mvn test                                     # tests unitaires et ArchUnit, sans Docker
-mvn verify                                   # + tests d'intégration *IT (Cucumber et Testcontainers), Docker requis
-mvn verify -Dit.test=CucumberIT              # une seule classe d'intégration
-mvn test -Dtest=EnrollStudentUseCaseTest     # une seule classe
-mvn test -Dtest='ModelTest#testStudentIsImmutable'   # une seule méthode
+./mvnw spring-boot:run                       # Swagger UI : http://localhost:8080/swagger-ui/index.html
+./mvnw test                                  # tests unitaires et ArchUnit, sans Docker
+./mvnw verify                                # + tests d'intégration *IT (Cucumber et Testcontainers), Docker requis
+./mvnw verify -Dit.test=CucumberIT           # une seule classe d'intégration
+./mvnw test -Dtest=EnrollStudentUseCaseTest  # une seule classe
+./mvnw test -Dtest='ModelTest#testStudentIsImmutable'  # une seule méthode
 ```
 
 Les scénarios Cucumber sont en français dans `src/test/resources/features`, leurs étapes dans `integration/cucumber`. Rapport : `target/cucumber-report.html`. Tous les tests d'intégration partagent le conteneur PostgreSQL d'`AbstractPostgresIntegrationTest` et vident les tables avant chaque test.
+
+La CI GitHub (`.github/workflows/ci.yml`) lance `./mvnw verify` sur chaque pull request et sur `main`.
 
 Le schéma est géré par Liquibase en SQL (`src/main/resources/db/changelog/db.changelog.sql`), appliqué au démarrage ; Hibernate ne fait que le vérifier (`ddl-auto=validate`). Pour le faire évoluer, ajouter un changeset à la fin de ce fichier et adapter l'entité JPA. Ne jamais modifier un changeset déjà appliqué : sa somme de contrôle bloquerait le démarrage.
 
