@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.NoTransactionException;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -40,6 +41,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class SpringTransactionAdapter implements TransactionOperationsOutputPort {
 
+    /*
+        Status of the outermost transaction started by this adapter in the current thread.
+        TransactionInterceptor only knows about transactions started through
+        "@Transactional", not the ones started with a TransactionTemplate.
+     */
+    static ThreadLocal<TransactionStatus> CURRENT_STATUS = new ThreadLocal<>();
+
     TransactionTemplate transactionTemplate;
 
     @Qualifier("read-only")
@@ -47,6 +55,14 @@ public class SpringTransactionAdapter implements TransactionOperationsOutputPort
 
     @Override
     public void rollback() {
+        final TransactionStatus currentStatus = CURRENT_STATUS.get();
+        if (currentStatus != null) {
+            currentStatus.setRollbackOnly();
+            log.debug("[Transaction] Will roll back current transaction");
+            return;
+        }
+
+        // may still be in a transaction started through "@Transactional"
         try {
             TransactionInterceptor.currentTransactionStatus().setRollbackOnly();
             log.debug("[Transaction] Will roll back current transaction");
@@ -59,9 +75,15 @@ public class SpringTransactionAdapter implements TransactionOperationsOutputPort
     public void doInTransaction(boolean readOnly, TransactionRunnableWithoutResult runnableWithoutResult) {
         log.debug("[Transaction] Executing runnable (without a result) in a transaction, read-only: {}", readOnly);
         if (readOnly) {
-            readOnlyTransactionTemplate.executeWithoutResult(transactionStatus -> runnableWithoutResult.run());
+            readOnlyTransactionTemplate.executeWithoutResult(transactionStatus -> runWithStatus(transactionStatus, () -> {
+                runnableWithoutResult.run();
+                return null;
+            }));
         } else {
-            transactionTemplate.executeWithoutResult(transactionStatus -> runnableWithoutResult.run());
+            transactionTemplate.executeWithoutResult(transactionStatus -> runWithStatus(transactionStatus, () -> {
+                runnableWithoutResult.run();
+                return null;
+            }));
         }
     }
 
@@ -69,9 +91,9 @@ public class SpringTransactionAdapter implements TransactionOperationsOutputPort
     public <R> R doInTransactionWithResult(boolean readOnly, TransactionRunnableWithResult<R> runnableWithResult) {
         log.debug("[Transaction] Executing runnable (with a result) in a transaction, read-only: {}", readOnly);
         if (readOnly) {
-            return readOnlyTransactionTemplate.execute(transactionStatus -> runnableWithResult.run());
+            return readOnlyTransactionTemplate.execute(transactionStatus -> runWithStatus(transactionStatus, runnableWithResult));
         } else {
-            return transactionTemplate.execute(transactionStatus -> runnableWithResult.run());
+            return transactionTemplate.execute(transactionStatus -> runWithStatus(transactionStatus, runnableWithResult));
         }
     }
 
@@ -100,7 +122,6 @@ public class SpringTransactionAdapter implements TransactionOperationsOutputPort
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             // not in transaction, do not do anything
             log.debug("[Transaction] Not in transaction, will not do anything");
-            runnableWithoutResult.run();
             return;
         }
 
@@ -113,6 +134,23 @@ public class SpringTransactionAdapter implements TransactionOperationsOutputPort
                 }
             }
         });
+    }
+
+    /*
+        Makes the status available to "rollback()" while the runnable is executing. Nested calls
+        join the outermost transaction, so its status is the one to keep.
+     */
+    private <R> R runWithStatus(TransactionStatus transactionStatus, TransactionRunnableWithResult<R> runnable) {
+        if (CURRENT_STATUS.get() != null) {
+            return runnable.run();
+        }
+
+        CURRENT_STATUS.set(transactionStatus);
+        try {
+            return runnable.run();
+        } finally {
+            CURRENT_STATUS.remove();
+        }
     }
 
 }
